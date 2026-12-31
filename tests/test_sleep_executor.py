@@ -265,10 +265,31 @@ class SleepExecutorTests(unittest.TestCase):
         self.assertTrue(finished.finished)
         self.assertEqual(self.pet.mood_score, 60.0)
 
-    def test_user_click_enters_waking_phase_instead_of_force_interrupting(self):
+    def test_natural_wake_uses_current_mood_band(self):
+        band_cases = ((71.0, 60.0), (48.0, 30.0), (19.0, 0.0))
+        for mood_score, expected_probe_score in band_cases:
+            with self.subTest(mood_score=mood_score):
+                self.executor, self.coordinator = build_executor()
+                self.pet = FakePet("Air Groove")
+                self.update(0.0)
+                self.update(120.0)
+                self.update(123.0)
+                self.pet.mood_score = mood_score
+
+                waking = self.update(168.0)[0]
+
+                self.assertTrue(waking.phase_changed)
+                self.assertEqual(self.pet.activity_state.phase, SLEEP_WAKING_PHASE)
+                self.assertEqual(
+                    self.pet.asset_manager.calls[-1],
+                    ("activity_sleep_waking", expected_probe_score),
+                )
+
+    def test_user_click_enters_low_band_waking_phase_without_changing_mood(self):
         self.update(0.0)
         self.update(120.0)
         self.update(123.0)
+        original_mood = self.pet.mood_score
 
         result = self.executor.request_early_wake(
             self.pet,
@@ -286,6 +307,14 @@ class SleepExecutorTests(unittest.TestCase):
             ["activity_sleep_waking-frame"],
         )
 
+        self.assertEqual(
+            self.pet.asset_manager.calls[-1],
+            ("activity_sleep_waking", 30.0),
+        )
+        self.assertEqual(self.pet.visual_afterglow_calls, [])
+        self.assertTrue(self.update(127.0)[0].finished)
+        self.assertEqual(self.pet.mood_score, original_mood)
+
     def test_chorus_noise_wakes_with_low_band_without_changing_mood(self):
         self.update(0.0)
         self.update(120.0)
@@ -296,7 +325,6 @@ class SleepExecutorTests(unittest.TestCase):
             self.pet,
             now=124.0,
             reason="chorus_noise",
-            waking_band_override="low",
             visual_afterglow_seconds=8.0,
         )
 

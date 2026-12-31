@@ -4,7 +4,6 @@ import math
 
 from .activity_interaction_rules import (
     CHORUS_SLEEP_WAKE_AFTERGLOW_SECONDS,
-    CHORUS_SLEEP_WAKE_BAND,
     should_chorus_wake_sleeping_pet,
 )
 
@@ -317,7 +316,6 @@ class ActivityRuntimeController:
                 sleeper,
                 now=now,
                 reason="chorus_noise",
-                waking_band_override=CHORUS_SLEEP_WAKE_BAND,
                 visual_afterglow_seconds=(
                     CHORUS_SLEEP_WAKE_AFTERGLOW_SECONDS
                 ),

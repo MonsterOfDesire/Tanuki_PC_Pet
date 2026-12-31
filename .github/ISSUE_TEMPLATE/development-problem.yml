@@ -52,7 +52,7 @@ body:
       description: 請列出作業系統、Python 或 Node 版本、架構及相依環境。
       placeholder: |
         OS: Windows 11 24H2
-        Python: 3.10.x
+        Python: 3.13.x
         Architecture: x64
     validations:
       required: true

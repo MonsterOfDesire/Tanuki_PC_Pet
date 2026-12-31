@@ -6,7 +6,7 @@ import re
 
 
 APP_NAME = "Tanuki PC Pet"
-APP_VERSION = "0.11.0-beta"
+APP_VERSION = "1.0.0"
 GITHUB_REPOSITORY = "MonsterOfDesire/Tanuki_PC_Pet"
 GITHUB_RELEASES_URL = (
     f"https://github.com/{GITHUB_REPOSITORY}/releases"

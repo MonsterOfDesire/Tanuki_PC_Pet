@@ -182,10 +182,6 @@ class ActivityRuntimeControllerTests(unittest.TestCase):
         self.assertEqual(len(wake_calls), 1)
         self.assertEqual(wake_calls[0][0], "Air Groove")
         self.assertEqual(wake_calls[0][1]["reason"], "chorus_noise")
-        self.assertEqual(
-            wake_calls[0][1]["waking_band_override"],
-            "low",
-        )
         self.assertEqual(wake_calls[0][1]["visual_afterglow_seconds"], 8.0)
         self.assertEqual(
             achievement.sleep_results,

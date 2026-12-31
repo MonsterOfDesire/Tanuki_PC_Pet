@@ -32,7 +32,7 @@ Tanuki PC Pet 的 macOS 版本沿用同一套角色、Activity、manifest、存�
 在對應架構的 Mac 上執行：
 
 ```bash
-python3 -m venv .venv
+python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements-macos-build.txt
 TANUKI_PYTHON=.venv/bin/python bash ./build_macos.sh
 ```

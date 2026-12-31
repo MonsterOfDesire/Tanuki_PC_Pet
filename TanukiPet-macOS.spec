@@ -28,7 +28,11 @@ info_plist_values.update({
 })
 
 datas = [
-    (str(repo_root / "assets_cropped"), "assets_cropped"),
+    *[
+        (str(asset), asset.parent.relative_to(repo_root).as_posix())
+        for manifest in sorted((repo_root / "assets_cropped").rglob("manifest_edit.json"))
+        for asset in (manifest, *sorted(manifest.parent.glob("*.gif")))
+    ],
     (str(repo_root / "items"), "items"),
     (str(repo_root / "UI" / "diet.png"), "UI"),
     (str(repo_root / "UI" / "diet_char.gif"), "UI"),
@@ -63,6 +67,7 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
+        "PIL",
         "pynput",
         "pynput.mouse",
         "pynput.keyboard",

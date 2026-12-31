@@ -33,6 +33,16 @@ class FakeResponse(io.BytesIO):
 
 
 class UpdateServiceTests(unittest.TestCase):
+    def test_last_beta_can_upgrade_to_first_stable_release(self):
+        selected = select_newest_release(
+            (
+                release_payload("v0.11.0-beta", prerelease=True),
+                release_payload("v1.0.0"),
+            ),
+            current_version="0.11.0-beta",
+        )
+        self.assertEqual(str(selected.version), "1.0.0")
+
     def test_stable_channel_ignores_prereleases(self):
         selected = select_newest_release(
             (

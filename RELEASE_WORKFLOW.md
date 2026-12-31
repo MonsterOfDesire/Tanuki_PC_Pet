@@ -117,13 +117,7 @@ git log --oneline v0.5.0-beta..HEAD
 
 ### 3. 撰寫 release note
 
-我建議固定寫成三段：
-
-1. 玩家有感更新
-2. 穩定性 / 體驗修正
-3. 架構 / 開發工具整理
-
-這樣就算之後模組再拆更多，公告仍然好讀。
+v1.0.0 使用作者撰寫的[功能介紹](release_notes/v1.0.0.md)作為 GitHub Release 正文，保留文末的玩家導引。版本差異與建置變更另記於 [CHANGELOG.md](CHANGELOG.md)。
 
 ### 4. 提交原始碼
 
@@ -173,7 +167,7 @@ git tag -s v0.6.0-beta -m "Tanuki PC Pet v0.6.0-beta"
 
 - `build_lab_2.bat`
 
-腳本會優先使用 `TANUKI_PYTHON` 或 `-PythonExe` 指定的直譯器，否則依序尋找 repository、G 槽巢狀工作區的 `.venv` 與本機 Python 3.10。封裝內容包括 `assets_cropped/`、`items/`、`heart.png`、`star.png` 與 `think.png`。
+腳本會優先使用 `TANUKI_PYTHON` 或 `-PythonExe` 指定的直譯器，否則依序尋找 repository、巢狀工作區的 `.venv` 與本機 Python 3.13。正式打包請使用發版 commit 的乾淨工作副本，避免把未追蹤的素材帶進安裝包。角色資料依各目錄的 `manifest_edit.json` 與同層 GIF 封裝。
 
 一般 clone 預設輸出到 `<repository>\dist\TanukiPet`。需要隔離輸出時，使用 `-OutputRoot` 或 `TANUKI_BUILD_ROOT` 指定目錄；維護者的巢狀工作區設定另見 [docs/LOCAL_WORKSPACE.md](docs/LOCAL_WORKSPACE.md)。發布前也必須依 [ASSET_NOTICE.md](ASSET_NOTICE.md) 確認素材的授權與散布範圍。
 

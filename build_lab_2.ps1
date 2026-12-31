@@ -23,7 +23,7 @@ if ([string]::IsNullOrWhiteSpace($PythonExe)) {
     $pythonCandidates = @(
         (Join-Path $repoRoot ".venv\Scripts\python.exe"),
         (Join-Path $workspaceRoot ".venv\Scripts\python.exe"),
-        (Join-Path $env:LOCALAPPDATA "Programs\Python\Python310\python.exe")
+        (Join-Path $env:LOCALAPPDATA "Programs\Python\Python313\python.exe")
     ) | Select-Object -Unique
     $PythonExe = $pythonCandidates |
         Where-Object { Test-Path -LiteralPath $_ } |
@@ -117,24 +117,12 @@ foreach ($required in $requiredPaths) {
 }
 
 $selectedPythonPath = [IO.Path]::GetFullPath($PythonExe)
-$selectedPythonRoot = Split-Path -Parent (Split-Path -Parent $selectedPythonPath)
-$selectedPythonIsVenv = Test-Path -LiteralPath (
-    Join-Path $selectedPythonRoot "pyvenv.cfg"
-)
-$sitePackageCandidates = if ($selectedPythonIsVenv) {
-    @()
-} else {
-    @(
-        (Join-Path $repoRoot ".venv\Lib\site-packages"),
-        (Join-Path $workspaceRoot ".venv\Lib\site-packages")
-    ) | Select-Object -Unique
+$selectedPythonRoot = Split-Path -Parent $selectedPythonPath
+if (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $selectedPythonRoot) "pyvenv.cfg")) {
+    $selectedPythonRoot = Split-Path -Parent $selectedPythonRoot
 }
-$pythonPathEntries = @($repoRoot)
-$pythonPathEntries += $sitePackageCandidates | Where-Object { Test-Path -LiteralPath $_ }
-if (-not [string]::IsNullOrWhiteSpace($env:PYTHONPATH)) {
-    $pythonPathEntries += $env:PYTHONPATH
-}
-$env:PYTHONPATH = $pythonPathEntries -join [IO.Path]::PathSeparator
+# Never mix packages from the old Python 3.10 workspace into a release.
+$env:PYTHONPATH = $repoRoot
 
 # PyInstaller resolves transitive DLLs from PATH while analysing extensions.
 # Codex and other development tools may prepend their own Poppler/libheif
@@ -159,14 +147,24 @@ Write-Host "Dist dir: $distDir"
 Write-Host "Sanitized build PATH: $env:PATH"
 Write-Host ""
 
-& $PythonExe -c "import PyInstaller, PyQt6, pynput, PIL" 2>$null
+& $PythonExe -c "import sys, PyInstaller, PyQt6, pynput; sys.exit(sys.version_info[:2] != (3, 13))"
 if ($LASTEXITCODE -ne 0) {
-    throw "Build dependencies are unavailable. Install requirements-build.txt with the selected Python environment."
+    throw "Use Python 3.13 with requirements-build.txt installed."
 }
 if ($CheckOnly) {
     Write-Host "Build dependencies and packaged resources are available."
     exit 0
 }
+
+# Keep editing workbooks and Office lock files out of the player package.
+$assetArgs = @()
+foreach ($manifest in Get-ChildItem -LiteralPath $assetsDir -Recurse -File -Filter "manifest_edit.json") {
+    $folder = $manifest.DirectoryName
+    $destination = $folder.Substring($repoRoot.Length + 1).Replace('\', '/')
+    $assetArgs += @("--add-data", "$folder\*.gif;$destination")
+    $assetArgs += @("--add-data", "$($manifest.FullName);$destination")
+}
+if (!$assetArgs) { throw "No character manifests found." }
 
 & $PythonExe -m PyInstaller `
   --noconfirm `
@@ -175,7 +173,7 @@ if ($CheckOnly) {
   --windowed `
   --name $buildName `
   --icon $iconPath `
-  --add-data "${assetsDir};assets_cropped" `
+  @assetArgs `
   --add-data "${itemsDir};items" `
   --add-data "${uiDietPath};UI" `
   --add-data "${uiDietCharacterPath};UI" `
@@ -199,6 +197,7 @@ if ($CheckOnly) {
   --add-data "${uiFamilyIconsDir};UI/family_icon" `
   --add-data "${petOverlaysDir};UI/pet_overlays" `
   --collect-all pynput `
+  --exclude-module PIL `
   --exclude-module PyQt6.QtPdf `
   --exclude-module PyQt6.QtNetwork `
   --exclude-module PyQt6.QtSvg `
@@ -247,6 +246,7 @@ if (-not (Test-Path -LiteralPath $softwareOpenGlPath)) {
   --onefile `
   --windowed `
   --name $updaterBuildName `
+  --exclude-module PIL `
   --icon $iconPath `
   --clean `
   --specpath $updaterWorkDir `

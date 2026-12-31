@@ -12,7 +12,18 @@
 
 `build_lab_2.ps1` 會偵測這個巢狀配置，並將 build／dist 放在外層工作區。一般 clone 則使用 repository 內的 `.venv`、`build` 與 `dist`。
 
-## 維護者命令
+## 正式版建置
+
+1.0.0 使用獨立的 Python 3.13 環境。建置腳本會忽略外層 Python 3.10 的共用套件。請在 repository 根目錄執行下列命令。
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\build_lab_2.ps1
+```
+
+## 舊版開發環境測試
 
 ```powershell
 $env:PYTHONPATH = "G:\TanukiProject\tanuki_app;G:\TanukiProject\.venv\Lib\site-packages"

@@ -526,7 +526,6 @@ class SleepExecutor:
         now: float,
         reason: str,
         care_target_name: str = "",
-        waking_band_override: str = "",
         visual_afterglow_seconds: float = 0.0,
     ) -> SleepRuntimeResult:
         now = float(now)
@@ -549,13 +548,14 @@ class SleepExecutor:
         group_id = str(
             activity.metadata.get("sleep_group_id", "") or ""
         )
+        waking_band_override = (
+            "low" if reason in {"user_click", "chorus_noise"} else ""
+        )
         activity.metadata["early_wake_reason"] = str(reason or "")
         activity.metadata["care_wake_target_name"] = str(
             care_target_name or ""
         )
-        activity.metadata["waking_band_override"] = str(
-            waking_band_override or ""
-        )
+        activity.metadata["waking_band_override"] = waking_band_override
         transition = self.coordinator.transition_to_phase(
             activity.activity_id,
             phase_name=SLEEP_WAKING_PHASE,
@@ -576,7 +576,7 @@ class SleepExecutor:
         animation = self.runtime_adapter.apply_phase_animation(
             pet,
             self.profile.waking_animation,
-            band_override=str(waking_band_override or ""),
+            band_override=waking_band_override,
         )
         if not animation.applied:
             return self._interrupt(
@@ -594,7 +594,7 @@ class SleepExecutor:
             )
             if callable(start_afterglow):
                 start_afterglow(
-                    str(waking_band_override or "low"),
+                    "low",
                     duration=float(visual_afterglow_seconds),
                     now=now,
                 )
