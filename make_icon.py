@@ -1,68 +1,67 @@
-from PIL import Image, ImageChops
+from pathlib import Path
+import struct
+
+from PyQt6.QtCore import QBuffer, QIODevice, Qt
+from PyQt6.QtGui import QImage, QPainter
+
+
+ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
+
+
+def _prepare_head(source):
+    image = source.convertToFormat(QImage.Format.Format_RGBA8888)
+    pixels = image.bits()
+    pixels.setsize(image.sizeInBytes())
+    rgba = memoryview(pixels)
+    left, top, right, bottom = image.width(), image.height(), -1, -1
+    for y in range(image.height()):
+        for x in range(image.width()):
+            i = y * image.bytesPerLine() + x * 4
+            if min(rgba[i:i + 3]) > 240:
+                rgba[i + 3] = 0
+            if rgba[i + 3]:
+                left, top = min(left, x), min(top, y)
+                right, bottom = max(right, x), max(bottom, y)
+    if right < left:
+        return image
+
+    # Keep the top 70% of the visible area and center it on a square.
+    width = right - left + 1
+    height = max(1, int((bottom - top + 1) * 0.7))
+    side = max(width, height)
+    square = QImage(side, side, QImage.Format.Format_ARGB32)
+    square.fill(Qt.GlobalColor.transparent)
+    with QPainter(square) as painter:
+        painter.drawImage((side - width) // 2, (side - height) // 2,
+                          image.copy(left, top, width, height))
+    return square
 
 
 def process_image_to_icon(input_path, output_path):
-    # 1. 開啟圖片並轉換為 RGBA (確保有 Alpha 信道)
-    img = Image.open(input_path).convert("RGBA")
+    source = QImage(str(input_path))
+    if source.isNull():
+        raise ValueError(f"Cannot read icon source: {input_path}")
+    head = _prepare_head(source)
 
-    # --- 步驟一：去背（將白色轉為透明） ---
-    # 分離 R, G, B, A 四個信道
-    r, g, b, a = img.split()
-
-    # 我們的目標是讓「不是黑色」的地方變透明。
-    # 利用黑色的特性 (RGB皆為0)，我們可以用 R, G, B 的和來當遮罩。
-    # 這裡我們使用一個更直觀的方法：把白色 (R>240) 的地方設為 alpha 0。
-    # 如果你的原圖背景是非常純的白色 (255)，這行會很有效。
-    datas = img.getdata()
-    new_data = []
-    for item in datas:
-        # 如果 RGB 都很接近 255 (白色)，將 A (第4個元素) 設為 0
-        if item[0] > 240 and item[1] > 240 and item[2] > 240:
-            new_data.append((255, 255, 255, 0))
-        else:
-            new_data.append(item)  # 保持原樣
-    img.putdata(new_data)
-
-    # --- 步驟二：自動裁切（僅保留圖案部分，忽略文字） ---
-    # 再次提取 Alpha 信道以找到實際的「可見區域」
-    alpha = img.split()[-1]
-
-    # 使用 ImageChops 的反色功能來找到非透明區域的邊界 (bbox)
-    # bbox 返回 (left, top, right, bottom)
-    bbox = alpha.getbbox()
-
-    if bbox:
-        # 計算頭部的粗略高度（忽略下方文字）
-        # 觀察圖片，頭部圖案大約佔據高度的 70%
-        image_height = img.height
-        head_height_ratio = 0.7
-        cropped_head_bottom = bbox[1] + int((bbox[3] - bbox[1]) * head_height_ratio)
-
-        # 執行精確裁切 (left, top, right, bottom)
-        cropped_img = img.crop((bbox[0], bbox[1], bbox[2], cropped_head_bottom))
-
-        # 使其變成正方形 (Icon 需要)
-        # 尋找裁切後圖片的最大邊長，並將其置中
-        w, h = cropped_img.size
-        max_dim = max(w, h)
-        square_img = Image.new("RGBA", (max_dim, max_dim), (255, 255, 255, 0))
-        offset = ((max_dim - w) // 2, (max_dim - h) // 2)
-        square_img.paste(cropped_img, offset)
-        final_img = square_img
-        print(f"裁切完成。原始區域: {bbox}，裁切後區域: (..., {cropped_head_bottom})")
-    else:
-        final_img = img
-        print("未偵測到有效圖案，使用原始圖片。")
-
-    # --- 步驟三：儲存為高品質多尺寸 ICO ---
-    # 定義標準的 Icon 尺寸
-    icon_sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
-
-    # 指定 bmp 格式封裝，能更精確地支援透明背景
-    final_img.save(output_path, sizes=icon_sizes, bitmap_format="bmp")
-    print(f"高品質透明 Icon 裁切版本已生成：{output_path}")
+    # Qt writes one ICO frame at a time. Combine its directory entries
+    # and adjust their offsets to point into the multi-resolution file.
+    header = struct.pack("<HHH", 0, 1, len(ICON_SIZES))
+    entries = bytearray()
+    frames = bytearray()
+    for size in ICON_SIZES:
+        image = head.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                            Qt.TransformationMode.SmoothTransformation)
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        if not image.save(buffer, "ICO"):
+            raise OSError("Qt could not encode the ICO frame")
+        raw = bytes(buffer.data())
+        length, start = struct.unpack_from("<II", raw, 14)
+        entries.extend(raw[6:18])
+        entries.extend(struct.pack("<I", len(header) + 16 * len(ICON_SIZES) + len(frames)))
+        frames.extend(raw[start:start + length])
+    Path(output_path).write_bytes(header + entries + frames)
 
 
-# --- 執行程式 ---
-# 為了避免快取問題，我們使用一個全新的檔名
-process_image_to_icon("luna.png", "luna_head_transparent_v4.ico")
+if __name__ == "__main__":
+    process_image_to_icon("luna.png", "luna_head_transparent_v4.ico")

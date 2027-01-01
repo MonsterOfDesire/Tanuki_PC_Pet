@@ -3,7 +3,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtGui import QColor, QImage, QPainter, QPen
 
 
 ICON_OUTPUTS = (
@@ -24,36 +25,30 @@ def build_iconset(source_path, output_directory):
     source_path = Path(source_path)
     output_directory = Path(output_directory)
     output_directory.mkdir(parents=True, exist_ok=True)
-    with Image.open(source_path) as source:
-        source = source.convert("RGBA")
-        for file_name, size in ICON_OUTPUTS:
-            canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-            inset = max(1, int(round(size * 0.04)))
-            border_width = max(1, int(round(size * 0.018)))
-            draw = ImageDraw.Draw(canvas)
-            draw.rounded_rectangle(
-                (inset, inset, size - inset - 1, size - inset - 1),
-                radius=max(2, int(round(size * 0.22))),
-                fill=(42, 36, 31, 255),
-                outline=(204, 157, 68, 255),
-                width=border_width,
-            )
-            resized = source.copy()
-            resized.thumbnail(
-                (
-                    max(1, int(round(size * 0.82))),
-                    max(1, int(round(size * 0.82))),
-                ),
-                Image.Resampling.LANCZOS,
-            )
-            canvas.alpha_composite(
-                resized,
-                (
-                    (size - resized.width) // 2,
-                    (size - resized.height) // 2,
-                ),
-            )
-            canvas.save(output_directory / file_name, format="PNG")
+    source = QImage(str(source_path))
+    if source.isNull():
+        raise ValueError(f"Cannot read icon source: {source_path}")
+    for file_name, size in ICON_OUTPUTS:
+        canvas = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
+        canvas.fill(Qt.GlobalColor.transparent)
+        border = max(1, round(size * 0.018))
+        inset = max(1, round(size * 0.04)) + border / 2
+        radius = max(2, round(size * 0.22))
+        limit = max(1, round(size * 0.82))
+        image = source
+        if max(source.width(), source.height()) > limit:
+            image = source.scaled(limit, limit, Qt.AspectRatioMode.KeepAspectRatio,
+                                  Qt.TransformationMode.SmoothTransformation)
+        with QPainter(canvas) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(QColor(42, 36, 31))
+            painter.setPen(QPen(QColor(204, 157, 68), border))
+            bounds = QRectF(inset, inset, size - 2 * inset, size - 2 * inset)
+            painter.drawRoundedRect(bounds, radius, radius)
+            painter.drawImage((size - image.width()) // 2, (size - image.height()) // 2, image)
+        path = output_directory / file_name
+        if not canvas.save(str(path), "PNG"):
+            raise OSError(f"Cannot write icon: {path}")
     return tuple(output_directory / name for name, _size in ICON_OUTPUTS)
 
 
