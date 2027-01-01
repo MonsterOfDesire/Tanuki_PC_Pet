@@ -223,15 +223,35 @@ def create_runtime(app=None, capabilities=None):
     return runtime
 
 
-def run_application():
-    smoke_test_seconds = _smoke_test_seconds()
-    smoke_watchdog = None
-    smoke_traceback_active = False
-    if smoke_test_seconds > 0 and getattr(sys, "stderr", None) is not None:
-        import faulthandler
+def _run_smoke_loop(app, seconds):
+    started = False
+    finished = False
 
-        faulthandler.dump_traceback_later(45, repeat=False)
-        smoke_traceback_active = True
+    def on_start():
+        nonlocal started
+        started = True
+        _smoke_trace("event_loop:started")
+
+    def on_finish():
+        nonlocal finished
+        finished = True
+        _smoke_trace("quit_timer:fired")
+        # End the test from the Qt main thread, independent of window close policies.
+        app.exit(0)
+
+    app.aboutToQuit.connect(lambda: _smoke_trace("about_to_quit"))
+    QTimer.singleShot(0, on_start)
+    QTimer.singleShot(max(1, round(seconds * 1000)), on_finish)
+    _smoke_trace(f"quit_timer:scheduled seconds={seconds:g}")
+    result = app.exec()
+    if not (started and finished):
+        _smoke_trace("event_loop:premature_exit")
+        return result or 1
+    _smoke_trace(f"event_loop:complete code={result}")
+    return result
+
+
+def _run_application(smoke_test_seconds):
     runtime = create_runtime()
     runtime.dashboard.show()
     if runtime.sensor is not None:
@@ -239,29 +259,20 @@ def run_application():
     QTimer.singleShot(0, lambda: ensure_visible_pets(runtime.pets_list))
     QTimer.singleShot(300, lambda: ensure_visible_pets(runtime.pets_list))
     if smoke_test_seconds > 0:
-        QTimer.singleShot(
-            max(1, int(round(smoke_test_seconds * 1000))),
-            runtime.app.quit,
-        )
-        # GitHub's headless macos-26-intel Cocoa session can occasionally
-        # stop dispatching Qt timers after the application is fully built.
-        # Keep the regular graceful quit as the primary assertion, but bound
-        # the package-startup smoke after create_runtime() has completed.
-        import threading
+        return _run_smoke_loop(runtime.app, smoke_test_seconds)
+    return runtime.app.exec()
 
-        smoke_watchdog = threading.Timer(
-            max(15.0, smoke_test_seconds + 12.0),
-            os._exit,
-            args=(0,),
-        )
-        smoke_watchdog.daemon = True
-        smoke_watchdog.start()
-        _smoke_trace(f"quit_timer:scheduled seconds={smoke_test_seconds:g}")
-    result = runtime.app.exec()
-    if smoke_watchdog is not None:
-        smoke_watchdog.cancel()
-    if smoke_traceback_active:
+
+def run_application():
+    seconds = _smoke_test_seconds()
+    if seconds <= 0 or getattr(sys, "stderr", None) is None:
+        return _run_application(seconds)
+
+    import faulthandler
+
+    # A stalled GUI must produce a traceback and fail, even if Python holds the GIL.
+    faulthandler.dump_traceback_later(max(45, seconds + 30), exit=True)
+    try:
+        return _run_application(seconds)
+    finally:
         faulthandler.cancel_dump_traceback_later()
-    if smoke_test_seconds > 0:
-        _smoke_trace(f"event_loop:complete code={result}")
-    return result

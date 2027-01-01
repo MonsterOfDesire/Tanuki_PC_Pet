@@ -69,15 +69,21 @@ jobs:
         run: bash ./build_macos.sh "$RUNNER_TEMP/tanuki-build"
 
       - name: Smoke test packaged application
-        timeout-minutes: 3
+        timeout-minutes: 4
+        shell: bash
         env:
           QT_QPA_PLATFORM: cocoa
           PYTHONFAULTHANDLER: "1"
           TANUKI_SMOKE_TEST_SECONDS: "3"
-          TANUKI_USER_DATA_DIR: ${{ runner.temp }}/tanuki-smoke-data
         run: |
           app_path="$RUNNER_TEMP/tanuki-build/dist/TanukiPet.app"
-          "$app_path/Contents/MacOS/TanukiPet"
+          set -eo pipefail
+          for attempt in 1 2; do
+            log="$RUNNER_TEMP/tanuki-smoke-$attempt.log"
+            export TANUKI_USER_DATA_DIR="$RUNNER_TEMP/tanuki-smoke-data-$attempt"
+            "$app_path/Contents/MacOS/TanukiPet" 2>&1 | tee "$log"
+            grep -Fxq 'TANUKI_SMOKE event_loop:complete code=0' "$log"
+          done
 
       - name: Verify package architecture and signature
         run: |
