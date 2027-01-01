@@ -9,7 +9,7 @@ Tanuki PC Pet 是以 Python 3.13 與 PyQt6 開發的桌面寵物。Windows 版�
 
 目前介面語系支援繁體中文、简体中文、日本語與 English；可在「狀態設定 → 語言與更新」切換。資訊中心、側邊啟動列、角色顯示名稱、事件、成就與更新狀態均已接入 resource catalog。
 
-[狸桌寵官網](https://tanuki-pc-pet.chinsunrise.chatgpt.site/) · [v1.0.0 功能介紹](release_notes/v1.0.0.md) · [玩家下載與更新](#玩家下載與更新) · [開發者執行與維護](#開發者執行與維護) · [目錄導覽](#目錄導覽) · [授權與素材](#授權與素材)
+[狸桌寵官網](https://tanuki-pc-pet.chinsunrise.chatgpt.site/) · [v1.0.0 功能介紹](release_notes/v1.0.0.md) · [玩家下載與更新](#玩家下載與更新) · [移除狸桌寵](#移除狸桌寵) · [開發者執行與維護](#開發者執行與維護) · [目錄導覽](#目錄導覽) · [授權與素材](#授權與素材)
 
 ## 天狼星叔叔的狸桌寵 ｜ 官方宣傳影片
 
@@ -55,6 +55,23 @@ Windows 若顯示 `Failed to load Python DLL`，請先確認已完整解壓縮�
 - macOS：先正常關閉桌寵，下載相同架構的新版 ZIP，再用解壓縮後的 `TanukiPet.app` 替換舊版。設定存於使用者的 `~/Library/Application Support/Tanuki_PC_Pet/`，不要刪除該資料目錄；macOS 不使用 `TanukiUpdater.exe`。
 
 主程式啟動時不會自動連線檢查 GitHub；需要時可在狀態設定中手動檢查，或直接查看 Releases。各版變更可查閱 [版本說明](release_notes/)。
+
+### 移除狸桌寵
+
+先關閉狸桌寵和更新器。**如果只是更新，請依照[更新既有版本](#更新既有版本)操作，不必移除。** 以下是預設儲存位置。若有多份狸桌寵，同一帳號下的版本可能共用相簿，請先確認其他版本不再需要這些資料。
+
+#### Windows
+
+1. **先保留進度。** 若想保留設定、家庭狀態與成就，請將 `TanukiPet.exe` 旁的 `config.json` 和 `config.json.bak`（如有）複製到程式資料夾以外的位置。
+2. **移除主程式。** 將解壓縮時建立的狸桌寵專用資料夾移到資源回收筒。若程式與其他檔案混放，請勿刪除整個共用資料夾。
+3. **選擇是否清除照片和紀錄。** 按 `Win + R`，輸入 `%LOCALAPPDATA%\Tanuki_PC_Pet`。回憶相簿在 `memory_album`，成就照片在 `achievement_memories`。如需保留，請先複製到別處。若確定不再需要照片、安裝紀錄及更新暫存，才移除這個 `Tanuki_PC_Pet` 資料夾。
+4. 使用過更新器的玩家，可在原程式資料夾的上一層檢查舊版備份，例如 `.TanukiPet.backup-xxxxxxxxxx`。確認不需復原後再移除。另存的 ZIP、更新器和捷徑也可自行刪除。
+
+#### macOS
+
+1. 將 `TanukiPet.app` 移到垃圾桶。只想移除程式、保留進度和照片，到這一步即可。
+2. 如需一併清除個人資料，在 Finder 按 `Command + Shift + G`，輸入 `~/Library/Application Support/Tanuki_PC_Pet/`。
+3. 先將想保留的設定與進度（`config.json` 及其備份）、回憶相簿（`memory_album`）和成就照片（`achievement_memories`）複製到別處。確認後只將 `Tanuki_PC_Pet` 移到垃圾桶，請勿刪除上層的 `Application Support`。
 
 ## 開發者執行與維護
 
