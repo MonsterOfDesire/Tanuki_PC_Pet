@@ -11,6 +11,12 @@ Tanuki PC Pet 是以 Python 3.13 與 PyQt6 開發的桌面寵物。Windows 版�
 
 [狸桌寵官網](https://tanuki-pc-pet.chinsunrise.chatgpt.site/) · [v1.0.0 功能介紹](release_notes/v1.0.0.md) · [玩家下載與更新](#玩家下載與更新) · [開發者執行與維護](#開發者執行與維護) · [目錄導覽](#目錄導覽) · [授權與素材](#授權與素材)
 
+## 天狼星叔叔的狸桌寵 ｜ 官方宣傳影片
+
+[![天狼星叔叔的狸桌寵，點擊觀看中文版宣傳影片](https://i.ytimg.com/vi/BzqHZWx_y9o/mqdefault.jpg)](https://youtu.be/BzqHZWx_y9o)
+
+[中文版](https://youtu.be/BzqHZWx_y9o) · [English trailer](https://youtu.be/Gku_xtisEc0) · [日本語版](https://youtu.be/H-N_M1hQQ6g)
+
 ## 玩家下載與更新
 
 只想使用桌寵，請前往 [GitHub Releases](https://github.com/MonsterOfDesire/Tanuki_PC_Pet/releases)，選擇要使用的版本，再從 **Assets** 下載對應平台的套件。beta 版本會標示為 Pre-release。
