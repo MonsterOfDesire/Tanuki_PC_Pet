@@ -4,6 +4,7 @@ from PyQt6.QtCore import Qt
 
 from tanuki_core.overlay_window import (
     WINDOW_ROLE_PET,
+    WINDOW_ROLE_PERSISTENT_TOOL,
     WINDOW_ROLE_UTILITY,
     apply_platform_tool_window_attributes,
     build_overlay_window_flags,
@@ -21,6 +22,24 @@ class FakeWidget:
 
 
 class OverlayWindowTests(unittest.TestCase):
+    def test_only_macos_sidebar_avoids_focus_on_startup(self):
+        for platform in ("darwin", "win32"):
+            with self.subTest(platform=platform):
+                caps = get_platform_capabilities(platform)
+                widget = FakeWidget()
+                role = WINDOW_ROLE_PERSISTENT_TOOL
+                flags = build_overlay_window_flags(caps, role=role)
+                apply_platform_tool_window_attributes(widget, caps, role=role)
+                self.assertEqual(
+                    bool(flags & Qt.WindowType.WindowDoesNotAcceptFocus),
+                    platform == "darwin",
+                )
+                self.assertEqual(
+                    (Qt.WidgetAttribute.WA_ShowWithoutActivating, True) in widget.attributes,
+                    platform == "darwin",
+                )
+                self.assertFalse(build_utility_window_flags(caps) & Qt.WindowType.WindowDoesNotAcceptFocus)
+
     def test_macos_keeps_tool_windows_visible_when_inactive(self):
         widget = FakeWidget()
 

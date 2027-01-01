@@ -11,6 +11,9 @@ WINDOW_ROLE_PET = "pet"
 WINDOW_ROLE_PERSISTENT_OVERLAY = "persistent_overlay"
 WINDOW_ROLE_PERSISTENT_TOOL = "persistent_tool"
 WINDOW_ROLE_UTILITY = "utility"
+# The sidebar and pets are shown at startup. Taking key-window status here
+# can block Cocoa's first focus change on a synchronous IconServices lookup.
+_PASSIVE_STARTUP_ROLES = {WINDOW_ROLE_PET, WINDOW_ROLE_PERSISTENT_TOOL}
 
 
 def build_overlay_window_flags(capabilities=None, *, role=WINDOW_ROLE_PERSISTENT_OVERLAY):
@@ -22,7 +25,7 @@ def build_overlay_window_flags(capabilities=None, *, role=WINDOW_ROLE_PERSISTENT
     if not SAFE_WINDOW_MODE:
         flags |= Qt.WindowType.Tool
     if (
-        role == WINDOW_ROLE_PET
+        role in _PASSIVE_STARTUP_ROLES
         and capabilities.pet_overlay_avoids_application_activation
     ):
         flags |= Qt.WindowType.WindowDoesNotAcceptFocus
@@ -57,7 +60,7 @@ def apply_platform_tool_window_attributes(
             True,
         )
     if (
-        role == WINDOW_ROLE_PET
+        role in _PASSIVE_STARTUP_ROLES
         and capabilities.pet_overlay_avoids_application_activation
     ):
         widget.setAttribute(
@@ -67,7 +70,7 @@ def apply_platform_tool_window_attributes(
     install_macos_native_window_policy(
         widget,
         nonactivating=(
-            role == WINDOW_ROLE_PET
+            role in _PASSIVE_STARTUP_ROLES
             and capabilities.native_pet_nonactivating_panel
         ),
         join_all_spaces=(

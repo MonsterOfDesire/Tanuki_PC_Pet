@@ -582,7 +582,9 @@ class Dashboard(QWidget):
             album_changed=self.refresh_memory_album_if_open,
         )
         self.setWindowFlags(
-            build_overlay_window_flags(self.platform_capabilities)
+            build_overlay_window_flags(
+                self.platform_capabilities, role=WINDOW_ROLE_PERSISTENT_TOOL
+            )
         )
         apply_platform_tool_window_attributes(
             self,
