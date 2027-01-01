@@ -8,7 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtCore import QPoint, QRect, QEvent, Qt
 from PyQt6.QtGui import QFont, QFontDatabase, QFontMetrics, QHelpEvent
 from PyQt6.QtWidgets import QApplication, QLabel, QToolTip, QWidget
-from PyQt6.QtTest import QTest
+from PyQt6.QtTest import QSignalSpy, QTest
 from types import SimpleNamespace
 
 from tanuki_core.config_rules import normalize_config_state
@@ -220,6 +220,14 @@ class UiTypographyTests(unittest.TestCase):
             window.deleteLater()
 
     def test_hover_help_does_not_activate_window_and_survives_option_rebuild(self):
+        def hover_and_check(button):
+            QTest.mouseMove(panel, QPoint(2, 2))
+            self.app.processEvents()
+            timeout = QSignalSpy(panel.hover_help.timer.timeout)
+            QTest.mouseMove(panel, button.mapTo(panel, button.rect().center()))
+            self.assertTrue(len(timeout) or timeout.wait(2500), "Hover timer did not fire")
+            self.assertTrue(panel.hover_help.label.isVisible())
+
         binding = FakeStatusSettingsBinding()
         panel = StatusSettingsPanel(binding)
         panel.resize(1280, 800)
@@ -229,21 +237,14 @@ class UiTypographyTests(unittest.TestCase):
         QApplication.setActiveWindow(other)
         self.app.processEvents()
         try:
-            button = panel.mood_climate_buttons[1]
-            QTest.mouseMove(panel, QPoint(2, 2))
-            QTest.mouseMove(panel, button.mapTo(panel, button.rect().center()))
-            QTest.qWait(panel.hover_help.HOVER_DELAY_MS + 80)
-            self.assertTrue(panel.hover_help.label.isVisible())
+            hover_and_check(panel.mood_climate_buttons[1])
             self.assertIs(self.app.activeWindow(), other)
             panel.refresh_from_binding(force_rebuild=True)
             QTest.qWait(panel.hover_help.HOVER_DELAY_MS + 80)
             panel.hover_help.show_help()  # A delayed request must not use a deleted widget.
             self.app.processEvents()
             current = panel.mood_climate_buttons[1]
-            QTest.mouseMove(panel, QPoint(2, 2))
-            QTest.mouseMove(panel, current.mapTo(panel, current.rect().center()))
-            QTest.qWait(panel.hover_help.HOVER_DELAY_MS + 80)
-            self.assertTrue(panel.hover_help.label.isVisible())
+            hover_and_check(current)
             self.assertEqual(panel.hover_help.label.text(), current.toolTip())
         finally:
             panel.close()
