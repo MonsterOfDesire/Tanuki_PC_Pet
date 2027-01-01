@@ -81,7 +81,24 @@ jobs:
           for attempt in 1 2; do
             log="$RUNNER_TEMP/tanuki-smoke-$attempt.log"
             export TANUKI_USER_DATA_DIR="$RUNNER_TEMP/tanuki-smoke-data-$attempt"
-            "$app_path/Contents/MacOS/TanukiPet" 2>&1 | tee "$log"
+            "$app_path/Contents/MacOS/TanukiPet" >"$log" 2>&1 &
+            pid=$!
+            (
+              sleep 18
+              if kill -0 "$pid" 2>/dev/null; then
+                sample "$pid" 2 10 -file "$log.sample" || true
+              fi
+            ) &
+            monitor=$!
+            status=0
+            wait "$pid" || status=$?
+            kill "$monitor" 2>/dev/null || true
+            wait "$monitor" 2>/dev/null || true
+            cat "$log"
+            if [[ -s "$log.sample" ]]; then
+              sed -n '/Call graph:/,/Binary Images:/p' "$log.sample" | sed -n '1,120p'
+            fi
+            if (( status != 0 )); then exit "$status"; fi
             grep -Fxq 'TANUKI_SMOKE event_loop:complete code=0' "$log"
           done
 
